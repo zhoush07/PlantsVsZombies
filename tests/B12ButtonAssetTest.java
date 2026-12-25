@@ -1,0 +1,22 @@
+import javax.imageio.ImageIO; import java.awt.*; import java.awt.image.BufferedImage; import java.io.File; import java.lang.reflect.Field;
+public class B12ButtonAssetTest {
+ static void ck(boolean b,String m){if(!b)throw new RuntimeException("FAIL: "+m);}
+ static BufferedImage draw(boolean hover,boolean enabled){BufferedImage out=new BufferedImage(156,42,BufferedImage.TYPE_INT_ARGB);Graphics2D g=out.createGraphics();UiTheme.paintButton(g,156,42,UiTheme.Kind.SEED,hover,false,false,enabled);g.dispose();return out;}
+ static int diff(BufferedImage a,BufferedImage b){int n=0;for(int y=0;y<a.getHeight();y++)for(int x=0;x<a.getWidth();x++){int p=a.getRGB(x,y),q=b.getRGB(x,y);if(p!=q)n++;}return n;}
+ static int alphaMismatch(BufferedImage a,BufferedImage b){int n=0;for(int y=0;y<a.getHeight();y++)for(int x=0;x<a.getWidth();x++)if((a.getRGB(x,y)>>>24)!=(b.getRGB(x,y)>>>24))n++;return n;}
+ static int maxVisibleChannelDiff(BufferedImage a,BufferedImage b){int mx=0;for(int y=0;y<a.getHeight();y++)for(int x=0;x<a.getWidth();x++){int p=a.getRGB(x,y),q=b.getRGB(x,y);if((p>>>24)==0)continue;for(int sh=0;sh<24;sh+=8)mx=Math.max(mx,Math.abs(((p>>sh)&255)-((q>>sh)&255)));}return mx;}
+ static boolean sameAsset(BufferedImage a,BufferedImage b){if(alphaMismatch(a,b)!=0)return false;int vis=0,exact=0;long sum=0;for(int y=0;y<a.getHeight();y++)for(int x=0;x<a.getWidth();x++){int p=a.getRGB(x,y),q=b.getRGB(x,y);if((p>>>24)==0)continue;vis++;int dd=0;for(int sh=0;sh<24;sh+=8)dd=Math.max(dd,Math.abs(((p>>sh)&255)-((q>>sh)&255)));sum+=dd;if(dd==0)exact++;}return sum<vis*3&&exact>vis*0.9;}
+ static long bright(BufferedImage a){long s=0;for(int y=0;y<a.getHeight();y++)for(int x=0;x<a.getWidth();x++){int p=a.getRGB(x,y);if(((p>>>24)&255)>0)s+=((p>>16)&255)+((p>>8)&255)+(p&255);}return s;}
+ static Object st(String n)throws Exception{Field f=ChallengeSetupPanel.class.getDeclaredField(n);f.setAccessible(true);return f.get(null);}
+ public static void main(String[] a)throws Exception{
+  BufferedImage normal=ImageIO.read(new File("graphics/Screen/UiSeedChooserButton.png")); BufferedImage glow=ImageIO.read(new File("graphics/Screen/UiSeedChooserButtonGlow.png")); BufferedImage disabled=ImageIO.read(new File("graphics/Screen/UiSeedChooserButtonDisabled.png"));
+  ck(normal.getWidth()==156&&normal.getHeight()==42&&glow.getWidth()==156&&disabled.getHeight()==42,"B12-B14 dimensions");
+  BufferedImage rn=draw(false,true),rd=draw(false,false);
+  ck(sameAsset(rn,normal),"SEED normal must match B12 (only ARGB rounding)"); ck(sameAsset(rd,disabled),"SEED disabled must match B14 (only ARGB rounding)");
+  BufferedImage expected=new BufferedImage(156,42,BufferedImage.TYPE_INT_ARGB); Graphics2D eg=expected.createGraphics();eg.drawImage(normal,0,0,null);eg.drawImage(glow,0,0,null);eg.dispose();
+  BufferedImage hover=draw(true,true); ck(diff(hover,expected)==0,"SEED hover must be B12 with B13 glow overlay"); ck(diff(hover,normal)>1000,"B13 glow visibly changes button"); ck(bright(hover)>bright(normal),"hover is brighter"); ck(diff(hover,disabled)>1000,"hover != disabled");
+  PvzButton b1=new PvzButton("下一关",UiTheme.Kind.SEED,15),b2=new PvzButton("重新开始",UiTheme.Kind.SEED,15),b3=new PvzButton("返回主菜单",UiTheme.Kind.SEED,15); int w1=b1.getPreferredSize().width,w2=b2.getPreferredSize().width,w3=b3.getPreferredSize().width; ck(w1<w2&&w2<w3,"preferred width grows with text: "+w1+","+w2+","+w3); ck(b1.getPreferredSize().height==46&&b2.getPreferredSize().height==46,"B12 result buttons height46");
+  Rectangle day=(Rectangle)st("DAY_RECT"),night=(Rectangle)st("NIGHT_RECT"),back=(Rectangle)st("BACK_RECT"),start=(Rectangle)st("START_RECT"); Rectangle[] speeds=(Rectangle[])st("SPEED_RECTS"); ck(day.width==night.width&&day.width<112,"pair width fits text, not old fixed112: "+day.width); ck(back.width!=start.width&&start.x==back.x+back.width+28,"bottom buttons each fit their text and are spaced: "+back.width+"/"+start.width); ck(!(speeds[0].width==speeds[1].width&&speeds[1].width==speeds[2].width&&speeds[2].width==speeds[3].width),"speed buttons have content-based widths"); ck(speeds[0].width==105&&speeds[1].width==98&&speeds[3].width==111,"expected measured speed widths");
+  System.out.println("B12 BUTTON ASSET OK: normal=B12 hover=B12+B13 disabled=B14; dynamic widths "+w1+"/"+w2+"/"+w3+" speeds "+speeds[0].width+"/"+speeds[1].width+"/"+speeds[2].width+"/"+speeds[3].width);
+ }
+}

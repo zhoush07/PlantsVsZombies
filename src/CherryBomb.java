@@ -4,6 +4,9 @@ public class CherryBomb extends Plant {
     public CherryBomb(int row, int col) { super(row, col, "graphics/Plants/CherryBomb/1.gif"); }
     @Override public void update(GameModel game, int elapsedMs) {
         fuseTime += elapsedMs;
-        if (fuseTime >= 1000) explode(game, 1, GameModel.CELL_W * 3 / 2);
+        if (fuseTime >= 1000) {
+            game.playSound(SoundEffect.CHERRY);
+            explode(game, 1, GameModel.CELL_W * 3 / 2);
+        }
     }
 }

@@ -1,0 +1,6 @@
+import java.awt.*; import java.awt.image.BufferedImage; import java.io.File; import javax.imageio.ImageIO;
+public class WoodHoverAssetTest{
+ static void ck(boolean b,String m){if(!b)throw new RuntimeException("FAIL: "+m);}
+ static BufferedImage draw(boolean hover){BufferedImage out=new BufferedImage(291,68,BufferedImage.TYPE_INT_ARGB);Graphics2D g=out.createGraphics();UiTheme.paintButton(g,291,68,UiTheme.Kind.WOOD,hover,false,false,true);g.dispose();return out;}
+ static int diff(BufferedImage a,BufferedImage b){int n=0;for(int y=0;y<68;y++)for(int x=0;x<291;x++)if(a.getRGB(x,y)!=b.getRGB(x,y))n++;return n;}
+ public static void main(String[] z)throws Exception{BufferedImage a=ImageIO.read(new File("graphics/Screen/UiWoodSign.png")),h=ImageIO.read(new File("graphics/Screen/UiWoodSignHover.png"));int diff=diff(a,h);ck(diff>1000,"A1 and A2 actual pixels differ: "+diff);int d2=diff(draw(true),h);ck(d2<100,"paintButton(hover) must match A2 at native size, diff="+d2);int d3=diff(draw(false),a);ck(d3<100,"paintButton(normal) must match A1, diff="+d3);System.out.println("WOOD HOVER ASSET OK: hover matches A2 (boundary diff "+d2+"), normal matches A1 ("+d3+"), A1/A2 differ by "+diff);}}
