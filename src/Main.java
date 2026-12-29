@@ -13,8 +13,9 @@ public class Main {
         private int previousState;
 
         GameWindow() {
-            super("植物大战僵尸");
-            setContentPane(new GameController());
+            super("Plants vs Zombies");
+            LoadingPanel loading = new LoadingPanel(this::showGame);
+            setContentPane(loading);
             setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             setResizable(true);
             setMinimumSize(new Dimension(900, 500));
@@ -24,6 +25,13 @@ public class Main {
 
             bind("F11", "toggleFullScreen", () -> setFullScreen(!fullScreen));
             bind("ESCAPE", "exitFullScreen", () -> setFullScreen(false));
+            loading.start();
+        }
+
+        private void showGame() {
+            setContentPane(new GameController());
+            revalidate();
+            repaint();
         }
 
         private void bind(String key, String name, Runnable action) {

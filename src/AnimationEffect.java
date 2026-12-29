@@ -2,7 +2,7 @@ import java.awt.*;
 import java.awt.image.BufferedImage;
 
 /** 短暂视觉效果，不参与碰撞或胜负判断。 */
-public class AnimationEffect {
+public class AnimationEffect implements Effect {
     private final GifAnimation animation;
     private final BufferedImage still;
     private final int x, y, width, height, duration;

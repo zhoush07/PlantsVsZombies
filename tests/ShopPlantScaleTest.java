@@ -1,0 +1,5 @@
+import java.awt.*; import java.awt.event.*;
+public class ShopPlantScaleTest{
+ static void click(Component c,int x,int y){long t=System.currentTimeMillis();c.dispatchEvent(new MouseEvent(c,MouseEvent.MOUSE_PRESSED,t,MouseEvent.BUTTON1_DOWN_MASK,x,y,1,false,MouseEvent.BUTTON1));c.dispatchEvent(new MouseEvent(c,MouseEvent.MOUSE_RELEASED,t+10,0,x,y,1,false,MouseEvent.BUTTON1));}
+ public static void main(String[] a){SoundManager.setMuted(true); RunState s=new RunState();s.coins=1000; ShopPanel p=new ShopPanel(s,()->{}); p.setSize(900,500); p.doLayout(); click(p,(int)Math.round(594*900/1120.0),(int)Math.round(482*500/650.0)); if(!s.twinSunflowerOwned||s.coins!=700)throw new RuntimeException("min size twin card click failed"); RunState s2=new RunState();s2.coins=1000; ShopPanel p2=new ShopPanel(s2,()->{}); p2.setSize(1708,1003); p2.doLayout(); click(p2,(int)Math.round(726*1708/1120.0),(int)Math.round(482*1003/650.0)); if(!s2.gatlingPeaOwned||s2.coins!=600)throw new RuntimeException("large size gatling click failed"); System.out.println("NEW SHOP CARDS SCALE OK 900x500 & 1708x1003");}
+}
