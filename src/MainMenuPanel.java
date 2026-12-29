@@ -29,8 +29,8 @@ public class MainMenuPanel extends JPanel {
     // 主菜单底图自带的三只花瓶本体（排除花朵）；只有左右两只是按钮。
     private static final Ellipse2D LEFT_VASE_HIT = new Ellipse2D.Double(634, 456, 104, 88);
     private static final Ellipse2D RIGHT_VASE_HIT = new Ellipse2D.Double(796, 476, 84, 82);
-    private static final double LEFT_VASE_TEXT_X = 686.5, LEFT_VASE_TEXT_Y = 500.5;
-    private static final double RIGHT_VASE_TEXT_X = 831.5, RIGHT_VASE_TEXT_Y = 520.5;
+    private static final double LEFT_VASE_TEXT_X = 681.5, LEFT_VASE_TEXT_Y = 500.5;
+    private static final double RIGHT_VASE_TEXT_X = 835.5, RIGHT_VASE_TEXT_Y = 524.5;
     // 原左下角声音木牌已删；现在这块留给“戴夫的商店”入口（解锁后才绘制和响应）。
     private static final Rectangle SHOP_RECT = new Rectangle(42, 484, 238, 68);
     private static final int CLEAR_SAVE_W = 293, CLEAR_SAVE_H = 150;
@@ -354,9 +354,8 @@ public class MainMenuPanel extends JPanel {
             g.scale(s, s);
             g.drawImage(image, 0, 0, CLEAR_SAVE_W, CLEAR_SAVE_H, null);
             String text = clearArmed ? "再点一次确认" : "清空存档";
-            Font font = UiTheme.font(Font.BOLD, clearArmed ? 23 : 26);
-            UiTheme.drawOutlinedString(g, text, CLEAR_SAVE_W / 2f, 111, font,
-                    new Color(105, 220, 42), new Color(24, 45, 12), 2.3f);
+            signText(g, text, CLEAR_SAVE_W / 2.0, 105, clearArmed ? 19 : 22,
+                    hot ? UiTheme.GOLD : new Color(246, 222, 157), UiTheme.WOOD_DARK, 1.6f);
         } finally {
             g.dispose();
         }
@@ -381,15 +380,11 @@ public class MainMenuPanel extends JPanel {
         // 原版 Options 菜单的空白灰石长按钮，石面直接承载关卡文字和左右箭头。
         g.drawImage(levelPlate, LEVEL_RECT.x, LEVEL_RECT.y, LEVEL_RECT.width, LEVEL_RECT.height, null);
 
-        Font headerFont = UiTheme.font(Font.BOLD, 14.5f);
-        UiTheme.drawOutlinedString(g, "关卡选择", LEVEL_CENTER_X, LEVEL_RECT.y + 20,
-                headerFont, new Color(223, 225, 246), new Color(30, 28, 44), 2.2f);
-
-        Font levelFont = UiTheme.font(Font.BOLD, 21);
-        UiTheme.drawOutlinedString(g, level.code + "　" + level.title, LEVEL_CENTER_X,
-                LEVEL_RECT.y + 48, levelFont, new Color(255, 238, 186),
-                new Color(29, 25, 32), 3.0f);
-
+        signText(g, "关卡选择", LEVEL_CENTER_X, LEVEL_RECT.y + 14, 13,
+                new Color(239, 235, 216), new Color(43, 41, 58), 1.3f);
+        UiTheme.drawOutlinedString(g, level.code + " " + level.title, LEVEL_CENTER_X,
+                LEVEL_RECT.y + 43, UiTheme.font(Font.BOLD, 19), new Color(29, 25, 38),
+                new Color(220, 219, 235, 155), 1.1f);
         drawLevelArrow(g, true, LEVEL_RECT.x + 26, LEVEL_RECT.y + 32,
                 actionEnabled(PREV), hover == PREV, pressed == PREV);
         drawLevelArrow(g, false, LEVEL_RECT.x + LEVEL_RECT.width - 26, LEVEL_RECT.y + 32,
@@ -416,6 +411,36 @@ public class MainMenuPanel extends JPanel {
     }
 
     /** 在底图自带的两只花瓶上贴黑字：左=声音开关，右=退出；中间的花瓶保持原样，不贴帮助。 */
+    // 只处理首页短标签，固定角度让每次重绘的字形保持一致。
+    private static void signText(Graphics2D original, String text, double x, double y,
+                                 int size, Color ink, Color edge, float stroke) {
+        Graphics2D g = (Graphics2D) original.create();
+        try {
+            Font font = new Font("黑体", Font.BOLD, size);
+            if (font.getFamily().equals(Font.DIALOG) || font.canDisplayUpTo(text) >= 0)
+                font = UiTheme.font(Font.BOLD, size);
+            double[] angles = {-5, 3, -2, 5, -3, 2};
+            double step = size * 1.10;
+            g.translate(x - (text.length() - 1) * step / 2, y);
+            g.setStroke(new BasicStroke(stroke, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            for (int i = 0; i < text.length(); i++) {
+                GlyphVector glyph = font.createGlyphVector(g.getFontRenderContext(), text.substring(i, i+1));
+                Rectangle2D b = glyph.getVisualBounds();
+                Shape s = glyph.getOutline((float)-b.getCenterX(), (float)-b.getCenterY());
+                java.awt.geom.AffineTransform t = g.getTransform();
+                g.translate(i * step, (i % 2 == 0 ? 0.025 : -0.025) * size);
+                g.rotate(Math.toRadians(angles[i % angles.length]));
+                g.setColor(edge);
+                g.draw(s);
+                g.setColor(ink);
+                g.fill(s);
+                g.setTransform(t);
+            }
+        } finally {
+            g.dispose();
+        }
+    }
+
     private void drawVaseLabels(Graphics2D original) {
         String soundLabel = SoundManager.isMuted() ? "静音" : "声音";
         drawVaseText(original, soundLabel, LEFT_VASE_TEXT_X, LEFT_VASE_TEXT_Y,
@@ -426,24 +451,9 @@ public class MainMenuPanel extends JPanel {
 
     private void drawVaseText(Graphics2D original, String text, double centerX, double centerY,
                               boolean hovered, boolean down) {
-        Graphics2D g = (Graphics2D) original.create();
-        try {
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            Font font = new Font("幼圆", Font.BOLD, hovered || down ? 35 : 33);
-            GlyphVector glyphs = font.createGlyphVector(g.getFontRenderContext(), text);
-            Rectangle2D bounds = glyphs.getVisualBounds();
-            Shape shape = glyphs.getOutline(
-                    (float) (centerX - bounds.getCenterX()),
-                    (float) (centerY - bounds.getCenterY() + (down ? 1 : 0)));
-
-            g.setColor(new Color(255, 250, 220, 46));
-            g.fill(java.awt.geom.AffineTransform.getTranslateInstance(1, 1).createTransformedShape(shape));
-            g.setColor(down ? new Color(48, 24, 6)
-                    : (hovered ? new Color(94, 52, 7) : new Color(27, 24, 19)));
-            g.fill(shape);
-        } finally {
-            g.dispose();
-        }
+        signText(original, text, centerX, centerY + (down ? 1 : 0), hovered && !down ? 24 : 23,
+                down ? UiTheme.GOLD : hovered ? UiTheme.CREAM : new Color(54, 39, 22),
+                hovered || down ? UiTheme.WOOD_DARK : new Color(255, 240, 196, 120), 1.4f);
     }
 
     private void exitApplication() {
